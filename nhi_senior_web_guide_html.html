@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全民健保行動快易通 — 長輩數位隨身講義 (一頁式)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* 1. 全螢幕基礎重置 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --primary-color: #003366;
+            --secondary-color: #ff8c00;
+            --bg-warm: #fffdf0;
+            --text-dark: #2d3748;
+            --nav-height: 85px;
+        }
+
+        /* 重構 Body：使用 Flex 垂直並排，讓投影片與控制列完全分離 */
+        body, html {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #1a202c;
+            color: var(--text-dark);
+            user-select: none;
+        }
+
+        /* 2. 投影片主容器：全螢幕，底部留 padding 避免被控制列遮住 */
+        .presentation-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            background-color: var(--bg-warm);
+            transition: padding-bottom 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .presentation-container.bar-visible {
+            padding-bottom: var(--nav-height);
+        }
+
+        /* 3. 單一投影片設定 (完全佔滿父容器) */
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* 縮減 padding，釋放垂直空間，底部只需預留基本安全留白 */
+            padding: 40px 80px 25px 80px;
+            background-color: var(--bg-warm);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.6s ease;
+            opacity: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* 翻頁動畫狀態 */
+        .slide.future {
+            transform: translateY(100%);
+        }
+
+        .slide.past {
+            transform: translateY(-100%);
+        }
+
+        .slide.active {
+            transform: translateY(0);
+            opacity: 1;
+            z-index: 2;
+            pointer-events: auto;
+        }
+
+        /* 4. 實作特別版面樣式 */
+        .slide.practice-style {
+            background-color: #fffaf0;
+            border: 10px solid var(--secondary-color);
+        }
+
+        /* 頁面頂端標題區 */
+        .slide-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 4px solid var(--primary-color);
+            padding-bottom: 12px;
+            margin-bottom: 25px; /* 縮減間距 */
+            flex-shrink: 0;
+            max-width: 1100px;
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .slide-header h2 {
+            font-family: 'Noto Serif TC', serif;
+            font-size: 42px;
+            color: var(--primary-color);
+        }
+
+        .page-badge {
+            font-size: 24px;
+            background-color: #edf2f7;
+            padding: 8px 20px;
+            border-radius: 30px;
+            color: #4a5568;
+            font-weight: bold;
+        }
+
+        .practice-badge {
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 8px 25px;
+            border-radius: 50px;
+            font-size: 26px;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+
+        /* 內容自動彈性縮放，並加入最大寬度限制 */
+        .slide-body {
+            flex-grow: 1;
+            overflow-y: auto; /* 若內容過多，僅限內部滾動，且滾動區絕不會被遮擋 */
+            padding-right: 15px;
+            max-width: 1100px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* 大字體與緊湊排版設定 */
+        p, li {
+            font-size: 28px;
+            line-height: 1.6;
+            color: #334155;
+            margin-bottom: 18px; /* 微調段落間距，避免內容太滿 */
+        }
+
+        h3 {
+            font-size: 34px;
+            color: #0056b3;
+            margin: 20px 0 12px 0;
+        }
+
+        strong {
+            color: #e65100;
+        }
+
+        /* 5. 版面排列工具 */
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 50px;
+            align-items: start;
+        }
+
+        .tiled-container {
+            display: flex;
+            gap: 25px;
+            margin: 15px 0;
+        }
+
+        .tile-box {
+            background: #ffffff;
+            border: 3px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 25px; /* 縮減 padding */
+            flex: 1;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .tile-box i {
+            font-size: 50px;
+            color: #0073e6;
+            margin-bottom: 15px;
+        }
+
+        .image-wrapper {
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+            height: 260px; /* 從 320px 縮小至 260px，防溢出效果極佳 */
+            width: 100%;
+        }
+        
+        .image-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .visual-panel {
+            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+            border: 3px solid #cbd5e1;
+            border-radius: 24px;
+            padding: 22px;
+            min-height: 260px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
+        }
+
+        .app-icon-visual {
+            width: 170px;
+            height: 170px;
+            border-radius: 36px;
+            background: #fff;
+            border: 4px solid #dbeafe;
+            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.12);
+            display: grid;
+            place-items: center;
+            position: relative;
+        }
+
+        .app-icon-visual::before,
+        .app-icon-visual::after {
+            content: "";
+            position: absolute;
+            background: #e11d48;
+            border-radius: 12px;
+        }
+
+        .app-icon-visual::before {
+            width: 92px;
+            height: 28px;
+        }
+
+        .app-icon-visual::after {
+            width: 28px;
+            height: 92px;
+        }
+
+        .app-icon-caption,
+        .visual-caption {
+            font-size: 22px;
+            color: #475569;
+            font-weight: 700;
+            text-align: center;
+            margin-top: 16px;
+        }
+
+        .nhi-logo-visual {
+            width: 240px;
+            height: 240px;
+            border-radius: 42px;
+            background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+            border: 2px solid #d1d5db;
+            box-shadow: 0 16px 24px rgba(15, 23, 42, 0.18);
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+        }
+
+        .nhi-logo-visual svg {
+            width: 92%;
+            height: 92%;
+            display: block;
+        }
+
+        .phone-visual {
+            width: 210px;
+            height: 330px;
+            border-radius: 32px;
+            background: #0f172a;
+            padding: 16px;
+            box-shadow: 0 18px 34px rgba(15, 23, 42, 0.22);
+        }
+
+        .phone-screen {
+            width: 100%;
+            height: 100%;
+            border-radius: 22px;
+            background: #f8fafc;
+            padding: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .phone-status {
+            height: 22px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            margin-bottom: 14px;
+        }
+
+        .phone-app-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #003366;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .phone-button {
+            background: #dcfce7;
+            border: 2px solid #22c55e;
+            border-radius: 18px;
+            padding: 18px 10px;
+            color: #166534;
+            font-size: 18px;
+            font-weight: 700;
+            text-align: center;
+            margin: 18px 0;
+        }
+
+        .phone-list-line {
+            height: 16px;
+            border-radius: 999px;
+            background: #dbeafe;
+            margin: 12px 0;
+        }
+
+        .sms-bubble {
+            background: #e0f2fe;
+            border: 2px solid #0284c7;
+            border-radius: 18px 18px 18px 4px;
+            padding: 16px;
+            color: #075985;
+            font-size: 20px;
+            font-weight: 700;
+            line-height: 1.35;
+            margin-top: 25px;
+        }
+
+        .nhi-card-visual {
+            width: 380px;
+            height: 235px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #dff7ef 0%, #ffffff 55%, #dbeafe 100%);
+            border: 4px solid #94a3b8;
+            box-shadow: 0 16px 28px rgba(15, 23, 42, 0.14);
+            padding: 18px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nhi-card-visual::after {
+            content: "";
+            position: absolute;
+            right: -35px;
+            bottom: -40px;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: rgba(14, 165, 233, 0.16);
+        }
+
+        .nhi-card-title {
+            color: #003366;
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 16px;
+        }
+
+        .nhi-card-row {
+            width: 170px;
+            height: 16px;
+            border-radius: 999px;
+            background: #cbd5e1;
+            margin: 12px 0;
+        }
+
+        .nhi-card-photo {
+            position: absolute;
+            right: 24px;
+            top: 54px;
+            width: 82px;
+            height: 96px;
+            border-radius: 10px;
+            background: #e2e8f0;
+            border: 2px solid #94a3b8;
+            display: grid;
+            place-items: center;
+            color: #64748b;
+            font-size: 34px;
+        }
+
+        .nhi-card-number {
+            position: absolute;
+            right: 18px;
+            bottom: 18px;
+            background: #fff7ed;
+            color: #c2410c;
+            border: 4px solid #f97316;
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-size: 22px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            z-index: 1;
+        }
+
+        .nhi-card-arrow {
+            position: absolute;
+            right: 60px;
+            bottom: 64px;
+            color: #e65100;
+            font-size: 42px;
+            transform: rotate(30deg);
+            z-index: 2;
+        }
+
+        .id-card-mini {
+            width: 300px;
+            height: 180px;
+            border-radius: 16px;
+            background: #fff;
+            border: 3px solid #cbd5e1;
+            padding: 16px;
+        }
+
+        .id-card-mini .photo {
+            float: left;
+            width: 74px;
+            height: 92px;
+            border-radius: 10px;
+            background: #e2e8f0;
+            margin-right: 16px;
+            display: grid;
+            place-items: center;
+            color: #64748b;
+            font-size: 30px;
+        }
+
+        .id-card-mini .line {
+            height: 14px;
+            background: #cbd5e1;
+            border-radius: 999px;
+            margin: 14px 0;
+        }
+
+        .screenshot-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            width: 100%;
+        }
+
+        .button-combo {
+            background: #fff;
+            border: 3px solid #cbd5e1;
+            border-radius: 18px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .keycap {
+            display: inline-block;
+            min-width: 72px;
+            background: #0f172a;
+            color: white;
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 22px;
+            font-weight: 800;
+            margin: 6px;
+            box-shadow: 0 5px 0 #334155;
+        }
+
+        .bullet-list {
+            list-style: none;
+        }
+
+        .bullet-list li {
+            position: relative;
+            padding-left: 55px;
+            margin-bottom: 20px;
+        }
+
+        .bullet-list i {
+            position: absolute;
+            left: 0;
+            top: 6px;
+            color: #0073e6;
+            font-size: 32px;
+        }
+
+        .danger-box {
+            background-color: #fff5f5;
+            border-left: 10px solid #f56565;
+            padding: 25px;
+            border-radius: 12px;
+            margin: 15px 0;
+        }
+
+        .map-container {
+            display: flex;
+            justify-content: space-between;
+            background: #edf2f7;
+            padding: 25px;
+            border-radius: 20px;
+            margin: 20px 0;
+        }
+
+        .map-step {
+            text-align: center;
+            flex: 1;
+            font-size: 26px;
+            font-weight: bold;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        th, td {
+            border: 3px solid #cbd5e1;
+            padding: 18px;
+            text-align: left;
+            font-size: 26px;
+        }
+
+        th {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* 6. 底部控制列 — fixed 自動隱藏版 */
+        .control-bar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            height: var(--nav-height);
+            background-color: var(--primary-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 45px;
+            z-index: 100;
+            box-shadow: 0 -4px 10px rgba(0,0,0,0.2);
+            /* 預設：滑出視窗底部，只留 6px 感應條 */
+            transform: translateY(calc(100% - 6px));
+            transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        /* 感應條改為獨立 div，見 #bar-trigger */
+        .control-bar.visible,
+        .control-bar:hover {
+            transform: translateY(0);
+        }
+        /* 頁碼浮動提示（控制列隱藏時仍可看到頁碼） */
+        .page-float {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.45);
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            padding: 6px 20px;
+            border-radius: 30px;
+            pointer-events: none;
+            z-index: 99;
+            transition: opacity 0.3s;
+        }
+        /* page-float 顯示由 JS 控制 */
+        /* 底部感應區：固定在視窗底部，滑鼠碰到就呼叫控制列 */
+        #bar-trigger {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            height: 18px;
+            z-index: 101;
+            cursor: pointer;
+            background: linear-gradient(90deg, var(--secondary-color), #ffb347, var(--secondary-color));
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+        #bar-trigger:hover {
+            opacity: 1;
+        }
+        /* 控制列顯示時隱藏感應區 */
+        #bar-trigger.hidden {
+            display: none;
+        }
+
+        /* H 鍵提示 toast */
+        .hint-toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,51,102,0.92);
+            color: white;
+            font-size: 22px;
+            padding: 14px 32px;
+            border-radius: 14px;
+            z-index: 300;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+            white-space: nowrap;
+        }
+        .hint-toast.show {
+            opacity: 1;
+        }
+
+        .control-btn {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background-color 0.2s;
+        }
+
+        .control-btn:hover {
+            background-color: #e65100;
+        }
+
+        .control-btn:disabled {
+            background-color: #4a5568;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .presentation-info {
+            color: white;
+            font-size: 26px;
+            font-weight: bold;
+        }
+
+        .menu-btn {
+            background-color: #2b6cb0;
+        }
+
+        /* 7. 彈出式大目錄 (與下方控制欄貼合，改用 fixed 解決定位) */
+        .drawer-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        
+        .drawer-overlay.open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .drawer {
+            position: fixed;
+            bottom: var(--nav-height);
+            left: 50%;
+            transform: translateX(-50%) translateY(100%);
+            width: 90%;
+            max-width: 1100px;
+            height: 65%;
+            background: white;
+            border-radius: 20px 20px 0 0;
+            padding: 35px;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.3);
+            z-index: 201;
+            transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.4s ease, visibility 0.4s ease;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .drawer.open {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .drawer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #edf2f7;
+            padding-bottom: 15px;
+        }
+
+        .drawer-header h3 {
+            margin: 0;
+            color: var(--primary-color);
+            font-size: 32px;
+        }
+
+        .close-drawer-btn {
+            background: #edf2f7;
+            border: none;
+            padding: 12px 25px;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .close-drawer-btn:hover {
+            background: #cbd5e1;
+        }
+
+        .drawer-grid {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 15px;
+            padding-bottom: 20px;
+        }
+
+        .drawer-item {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 18px;
+            font-size: 22px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .drawer-item:hover {
+            border-color: var(--secondary-color);
+            background-color: var(--bg-warm);
+        }
+
+        .drawer-item.active {
+            background-color: var(--secondary-color);
+            color: white;
+            border-color: var(--secondary-color);
+        }
+
+        .drawer-item-practice-badge {
+            background-color: #e65100;
+            color: white;
+            font-size: 16px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-left: 8px;
+            font-weight: bold;
+        }
+
+        /* 動畫 */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* 手機直式適應 */
+        @media (max-width: 900px) {
+            .slide { padding: 30px 20px 20px 20px; }
+            .slide-header h2 { font-size: 30px; }
+            p, li { font-size: 22px; margin-bottom: 12px; }
+            h3 { font-size: 26px; }
+            .two-column { grid-template-columns: 1fr; gap: 20px; }
+            .tiled-container { flex-direction: column; gap: 15px; }
+            .control-btn span { display: none; }
+            .image-wrapper { height: 200px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 投影片可視區域 (佔滿除去底部控制列外的所有剩餘高度) -->
+    <div class="presentation-container">
+
+        <!-- 01. 歡迎講義 -->
+        <div class="slide active" id="p1">
+            <div class="slide-header">
+                <h2>健保快易通長輩完整教學</h2>
+                <span class="page-badge">第 1 / 31 頁</span>
+            </div>
+            <div class="slide-body" style="display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%;">
+                <h1 style="font-size: 64px; color: var(--primary-color); font-family: 'Noto Serif TC', serif; margin-bottom: 25px;">全民健保行動快易通</h1>
+                <p style="font-size: 38px; color: #4a5568; margin-bottom: 45px;">個人專屬數位隨身講義 — 輕鬆掌握健康財富！</p>
+                <div style="background-color: #e6f0ff; padding: 30px; border-radius: 20px; border: 2px solid #bbf7d0; max-width: 850px;">
+                    <p style="font-size: 28px; margin-bottom: 0;"><strong>主辦單位：</strong>清水DOC中心</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 02. 今日目標 -->
+        <div class="slide future" id="p2">
+            <div class="slide-header">
+                <h2>02. 今天學完要會的三件事</h2>
+                <span class="page-badge">第 2 / 31 頁</span>
+            </div>
+            <div class="slide-body">
+                <p>我們今天的學習任務非常簡單，只要順利學會這三件事，您就是家裡的健康數位小達人：</p>
+                <div class="tiled-container">
+                    <div class="tile-box">
+                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                        <h3>1. 成功裝好 App</h3>
+                        <p>手機能看到健保軟體APP。</p>
+                    </div>
+                    <div class="tile-box">
+                        <i class="fa-solid fa-unlock-keyhole"></i>
+                        <h3>2. 順利完成登入</h3>
+                        <p>幫自己設定好一組安全且好記的密碼。</p>
+                    </div>
+                    <div class="tile-box">
+                        <i class="fa-solid fa-heart-pulse"></i>
+                        <h3>3. 會查健康存摺</h3>
+                        <p>能自己動手查吃過什麼藥、打過什麼疫苗。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 03. 課程地圖 -->
+        <div class="slide future" id="p3">
+            <div class="slide-header">
+                <h2>03. 課程流程地圖</h2>
+                <span class="page-badge">第 3 / 31 頁</span>
+            </div>
+            <div class="slide-body">
+                <p>今天三個小時的課程進度很寬裕，我們不趕時間，以下是今天的尋寶路線：</p>
+                <div class="map-container">
+                    <div class="map-step" style="color: var(--primary-color);">第一小時<br>【軟體下載與安裝】</div>
+                    <div class="map-step" style="color: var(--secondary-color);">☕ 課間休息 20 分鐘</div>
+                    <div class="map-step" style="color: var(--primary-color);">第二小時<br>【身分註冊與密碼】</div>
+                    <div class="map-step" style="color: var(--primary-color);">第三小時<br>【健康存摺查透透】</div>
+                </div>
+                <p style="text-align: center; font-weight: bold; color: #16a34a; margin-top: 30px;">
+                    隨時口渴或想上洗手間，都可以隨時起身，上課非常輕鬆！
+                </p>
+            </div>
+        </div>
+
+        <!-- 04. 準備清單 -->
+        <div class="slide future" id="p4">
+            <div class="slide-header">
+                <h2>04. 課前準備清單</h2>
+                <span class="page-badge">第 4 / 31 頁</span>
+            </div>
+            <div class="slide-body">
+                <p>在我們正式開始操作前，請先把這五樣「數位法寶」擺在桌面上準備好：</p>
+                <div class="two-column">
+                    <ul class="bullet-list">
+                        <li><i class="fa-solid fa-square-check"></i> <strong>智慧型手機：</strong>請確認電量充足（建議在 80% 以上）。</li>
+                        <li><i class="fa-solid fa-square-check"></i> <strong>身分證正本：</strong>等一下要對照輸入姓名跟字號。</li>
+                        <li><i class="fa-solid fa-square-check"></i> <strong>健保卡正本：</strong>要看正面右下角的 12 位卡號。</li>
+                    </ul>
+                    <ul class="bullet-list">
+                        <li><i class="fa-solid fa-square-check"></i> <strong>本人名下門號：</strong>手機的 SIM 卡登記名字必須是您自己。</li>
+                        <li><i class="fa-solid fa-square-check"></i> <strong>手機開鎖密碼：</strong>平時開機或解鎖手機用的密碼。</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 05. 門號卡關防範 -->
+        <div class="slide future" id="p5">
+            <div class="slide-header">
+                <h2>05. 最常卡關：SIM 卡不是本人名下</h2>
+                <span class="page-badge">第 5 / 31 頁</span>
+            </div>
+            <div class="slide-body">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; height: 100%;">
+
+                    <!-- 左欄：問題說明 -->
+                    <div>
+                        <div class="danger-box" style="margin-bottom: 22px;">
+                            <p style="margin-bottom: 0;">⚠️ <strong>特別注意：</strong>很多長輩的手機，是孝順的兒女或孫子幫忙去申辦的。這樣一來，門號的登記人其實是兒女，<strong>而不是您本人</strong>。</p>
+                        </div>
+                        <div style="background-color: #f1f5f9; border-radius: 16px; padding: 26px;">
+                            <p style="font-size: 27px; margin-bottom: 12px;">📵 <strong>為什麼會卡關？</strong></p>
+                            <p style="font-size: 25px; margin-bottom: 0; line-height: 1.7;">政府為了保護個資，進行「行動電話認證」時，系統會核對<strong>門號登記人</strong>與<strong>健保卡本人</strong>是否一致。若不一致，就會無法通過。</p>
+                        </div>
+                    </div>
+
+                    <!-- 右欄：解決辦法預告 -->
+                    <div>
+                        <div style="background-color: #dcfce7; border: 3px solid #22c55e; border-radius: 16px; padding: 26px; margin-bottom: 22px;">
+                            <p style="font-size: 27px; font-weight: bold; color: #15803d; margin-bottom: 10px;">✅ 請不要緊張！</p>
+                            <p style="font-size: 25px; color: #166534; margin-bottom: 0;">政府另外準備了 <strong>3 條備用路徑</strong>，一樣能完成身分驗證。<br>老師將在<strong>第 19 頁</strong>逐一詳細說明！</p>
+                        </div>
+                        <div style="background-color: #f8fafc; border: 2px solid #e2e8f0; border-radius: 14px; padding: 20px;">
+                            <p style="font-size: 24px; font-weight: bold; color: #475569; margin-bottom: 14px;">📋 三條備用路徑預告：</p>
+                            <p style="font-size: 24px; margin-bottom: 10px; color: #334155;">📮 <strong>路徑 B</strong>｜郵寄認證（等健保署寄信）</p>
+                            <p style="font-size: 24px; margin-bottom: 10px; color: #334155;">💻 <strong>路徑 C</strong>｜電腦 + 健保卡讀卡機</p>
+                            <p style="font-size: 24px; margin-bottom: 0;  color: #334155;">🪪 <strong>路徑 D</strong>｜電腦 + 自然人憑證</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- 06. 為什麼學這個 -->
+        <div class="slide future" id="p6">
+            <div class="slide-header">
+                <h2>06. 為什麼要學健保快易通</h2>
+                <span class="page-badge">第 6 / 31 頁</span>
+            </div>
+            <div class="slide-body">
+                <p>學會使用這個軟體，能為您的健康生活帶來這三大直接便利：</p>
+                <ul class="bullet-list">
+                    <li><i class="fa-solid fa-pills"></i> <strong>看診不用背藥名：</strong>去不同診所或大醫院時，直接把手機用藥紀錄拿給醫生看，省時又安全。</li>
+                    <li><i class="fa-solid fa-syringe"></i> <strong>打針紀錄一目了然：</strong>流感、肺炎疫苗哪時候打的？通通記錄在裡面。</li>
+                    <li><i class="fa-solid fa-hospital-user"></i> <strong>急診去哪最快：</strong>萬一身體不適需要急診，可透過衛福部「急診即時資訊」網頁，查看各醫院急診待床與等待人數，少受等候之苦。</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 07. 認明正版防詐 -->
+        <div class="slide future" id="p7">
+            <div class="slide-header">
+                <h2>07. 這是官方 App，不是詐騙</h2>
+                <span class="page-badge">第 7 / 31 頁</span>
+            </div>
+            <div class="slide-body">
+                <div class="two-column" style="grid-template-columns: 1.2fr 0.8fr;">
+                    <div>
+                        <p>市面上手機簡訊或來路不明的電話很多，但只要我們認明官方資訊，就不會落入陷阱：</p>
+                        <ul class="bullet-list">
+                            <li><i class="fa-solid fa-shield-halved"></i> <strong>正確名字：</strong>全民健保行動快易通</li>
+                            <li><i class="fa-solid fa-building-columns"></i> <strong>開發單位：</strong>衛生福利部中央健康保險署</li>
+                        </ul>
+                        <p>只要我們是自己在手機的「官方商店」下載，就是絕對安全的官方免費軟體，完全不會產生任何費用！</p>
+                    </div>
+                    <div style="background-color: #e2e8f0; height: 260px; border-radius: 20px; display: flex; justify-content: center; align-items: center;">
+                        <span style="font-size: 28px; color: #4a5568;"><i class="fa-solid fa-shield" style="font-size: 60px; color: #0073e6; display: block; text-align: center; margin-bottom: 10px;"></i> [安全認證標章]</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 08. 功能總覽 -->
+        <div class="slide future" id="p8">
+            <div class="slide-header">
+                <h2>08. 健保快易通六大功能總覽</h2>
+                <span class="page-badge">第 8 / 31 頁</span>
+            </div>
+            <div class="slide-body">
+                <p>這款 App 有許多貼心功能，其中與我們最有關的包含這六項大寶物：</p>
+                <div class="tiled-container" style="flex-wrap: wrap;">
+                    <div class="tile-box" style="flex: 1 1 30%;"><h3>健康存摺</h3><p>就醫與拿藥歷史</p></div>
+                    <div class="tile-box" style="flex: 1 1 30%;"><h3>醫療查詢</h3><p>找診所、藥局、居家醫療</p></div>
+                    <div class="tile-box" style="flex: 1 1 30%;"><h3>虛擬健保卡</h3><p>手機就是健保卡</p></div>
+                    <div class="tile-box" style="flex: 1 1 30%;"><h3>過敏藥物</h3><p>看病防過敏提醒</p></div>
+                    <div class="tile-box" style="flex: 1 1 30%;"><h3>代理人設定</h3><p>讓兒女幫忙照看</p></div>
+                    <div class="tile-box" style="flex: 1 1 30%;"><h3>預防保健</h3><p>免費健康檢查提醒</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 09. 手機與 Web 版比較 -->
+        <div class="slide future" id="p9">
+            <div class="slide-header">
+                <h2>09. 手機 App 與電腦網頁版詳細比較</h2>
+                <span class="page-badge">第 9 / 31 頁</span>
+            </div>
+            <div class="slide-body">
+                <p>除了手機 App，健保署也提供電腦網頁版（Web版），以下是兩版本的詳細差異比較：</p>
+                
+                <table style="width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 22px;">
+                    <thead>
+                        <tr style="background-color: #e6f0ff; border-bottom: 3px solid #0073e6;">
+                            <th style="padding: 15px; text-align: left; font-weight: bold; color: #0073e6;">功能比較</th>
+                            <th style="padding: 15px; text-align: center; font-weight: bold; color: #0073e6; border-left: 2px solid #cbd5e1;">📱 手機App版</th>
+                            <th style="padding: 15px; text-align: center; font-weight: bold; color: #2b6cb0; border-left: 2px solid #cbd5e1;">💻 Web網頁版</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 15px; background-color: #f7fafc;"><strong>虛擬健保卡</strong></td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; background-color: #f0fdf4; color: #22c55e;"><i class="fa-solid fa-check"></i> 有</td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; background-color: #fee2e2; color: #ef4444;"><i class="fa-solid fa-xmark"></i> 無</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 15px;"><strong>健康存摺查詢</strong></td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; color: #22c55e;"><i class="fa-solid fa-check"></i> 有</td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; color: #22c55e;"><i class="fa-solid fa-check"></i> 有</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 15px; background-color: #f7fafc;"><strong>檢查報告列印</strong></td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; background-color: #fee2e2; color: #ef4444;"><i class="fa-solid fa-xmark"></i> 差</td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; background-color: #f0fdf4; color: #22c55e;"><i class="fa-solid fa-check"></i> 優</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 15px;"><strong>家人代理管理</strong></td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; color: #22c55e;"><i class="fa-solid fa-check"></i> 有</td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; color: #22c55e;"><i class="fa-solid fa-check"></i> 有</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 15px; background-color: #f7fafc;"><strong>生物辨識登入<br>（指紋/人臉）</strong></td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; background-color: #f0fdf4; color: #22c55e;"><i class="fa-solid fa-check"></i> 快速</td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; background-color: #fee2e2; color: #ef4444;"><i class="fa-solid fa-xmark"></i> 無</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 15px;"><strong>螢幕尺寸</strong></td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; background-color: #fee2e2; color: #ef4444;">較小</td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; background-color: #f0fdf4; color: #22c55e;">大、清晰</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 15px; background-color: #f7fafc;"><strong>隨身攜帶方便度</strong></td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; background-color: #f0fdf4; color: #22c55e;"><i class="fa-solid fa-check"></i> 極佳</td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; background-color: #fee2e2; color: #ef4444;">需電腦</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 15px;"><strong>離線查看</strong></td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; color: #22c55e;"><i class="fa-solid fa-check"></i> 可以</td>
+                            <td style="padding: 15px; text-align: center; border-left: 2px solid #cbd5e1; background-color: #fee2e2; color: #ef4444;"><i class="fa-solid fa-xmark"></i> 無</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div style="background-color: #fef3c7; border-left: 5px solid #f59e0b; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                    <p style="margin: 0; font-size: 24px;"><i class="fa-solid fa-lightbulb" style="color: #d97706; margin-right: 10px;"></i><strong>長輩們的最佳組合：</strong>日常外出靠 App，在家詳細查詢或需要列印報告時用 Web 版！</p>
+                </div>
+                <p style="text-align: center; margin-top: 20px; font-size: 26px;">
+                    <i class="fa-solid fa-link"></i> <strong>電腦版網址：</strong>
+                    <a href="https://myhealthbank.nhi.gov.tw/" target="_blank" style="color: #0073e6; text-decoration: underline;">https://myhealthbank.nhi.gov.tw/</a>
+                </p>
+            </div>
+        </div>
+
+        <!-- 10. 今日主攻 -->
+        <div class="slide future" id="p10">
+            <div class="slide-header">
+                <h2>10. 今天主攻：健康存摺</h2>
+                <span class="page-badge">第 10 / 31 頁</span>
+            </div>
+            <div class="slide-body" style="display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%;">
+                <i class="fa-solid fa-book-bookmark" style="font-size: 100px; color: var(--secondary-color); margin-bottom: 30px;"></i>
+                <h1 style="font-size: 54px; color: var(--primary-color);">我們不貪多，先把一項功能學到精！</h1>
+                <p style="font-size: 32px; max-width: 900px; margin-top: 20px; line-height: 1.6;">
+                    軟體功能很多，長輩不需要每個都背起來。我們今天專攻最實用的「健康存摺」，只要把這項玩熟，今天的課程收穫就完全滿分！
+                </p>
+            </div>
+        </div>
+
+        <!-- 11. 實用醫療功能 -->
+        <div class="slide future" id="p11">
+            <div class="slide-header">
+                <h2>11. 醫療查詢最實用的三個功能</h2>
+                <span class="page-badge">第 11 / 31 頁</span>
+            </div>
+            <div class="slide-body">
+                <p>除了看藥物，這個軟體還能當作您生活中的醫療便利導航：</p>
+                <div class="tiled-container">
+                    <div class="tile-box">
+                        <i class="fa-solid fa-hospital-user" style="color: #e53e3e;"></i>
+                        <h3>1. 急診待床查詢</h3>
+                        <p>透過衛福部「急診即時資訊」網頁，查看全國急救責任醫院急診等待人數與擁擠情形。<br><small style="font-size:18px;color:#64748b;">網址：dep.mohw.gov.tw/DOMA</small></p>
+                    </div>
+                    <div class="tile-box">
+                        <i class="fa-solid fa-map-location-dot" style="color: #3182ce;"></i>
+                        <h3>2. 診所藥局地圖</h3>
+                        <p>幫您找這附近今天星期天，哪裡還有診所開門。</p>
+                    </div>
+                    <div class="tile-box">
+                        <i class="fa-solid fa-shield-virus" style="color: #38a169;"></i>
+                        <h3>3. 公費疫苗查詢</h3>
+                        <p>看看附近哪裡可以預約打公費流感疫苗。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 12. 分辨手機類型 (實作) -->
+        <div class="slide practice-style future" id="p12">
+            <div class="slide-header">
+                <h2>12. 實作一：分辨手機類型</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p><strong>【請大家拿起您的手機，看看桌面是屬於哪一種】：</strong></p>
+                <div class="two-column">
+                    <div class="tile-box">
+                        <i class="fa-brands fa-apple" style="color: #000;"></i>
+                        <h3>🍎 蘋果手機 (iPhone)</h3>
+                        <p>請找到桌面上有一個藍色的 <strong>App Store</strong>（大寫 A）圖示。</p>
+                    </div>
+                    <div class="tile-box">
+                        <i class="fa-brands fa-google-play" style="color: #34a853;"></i>
+                        <h3>🤖 安卓手機 (Android)</h3>
+                        <p>請找到桌面上有一個彩色三角形的 <strong>Play 商店</strong> 圖示。</p>
+                    </div>
+                </div>
+                <p style="text-align: center; font-weight: bold; color: var(--secondary-color); margin-top: 30px;">
+                    【動手做一做】：找到了請用手指點開它，讓畫面停留在商店首頁！
+                </p>
+            </div>
+        </div>
+
+        <!-- 13. 下載七部總覽 -->
+        <div class="slide future" id="p13">
+            <div class="slide-header">
+                <h2>13. 下載 App 七步驟總覽</h2>
+                <span class="page-badge">第 13 / 31 頁</span>
+            </div>
+            <div class="slide-body">
+                <p>等一下我們要進行下載安裝。這是一套流暢的「下載七部曲」，請先看著大螢幕，聽完老師說明，我們再動手：</p>
+                <div class="map-container" style="flex-wrap: wrap; gap: 10px;">
+                    <div class="map-step">1. 打開商店</div>
+                    <div class="map-step">➔</div>
+                    <div class="map-step">2. 點選搜尋</div>
+                    <div class="map-step">➔</div>
+                    <div class="map-step">3. 輸入「健保」</div>
+                    <div class="map-step">➔</div>
+                    <div class="map-step">4. 認清圖示</div>
+                    <div class="map-step">➔</div>
+                    <div class="map-step">5. 按下下載</div>
+                    <div class="map-step">➔</div>
+                    <div class="map-step">6. 進行安全驗證</div>
+                    <div class="map-step">➔</div>
+                    <div class="map-step">7. 出現於桌面</div>
+                </div>
+                <p>流程很簡單，別怕，我們接下來一步步做！</p>
+            </div>
+        </div>
+
+        <!-- 14. 搜尋健保 (實作) -->
+        <div class="slide practice-style future" id="p14">
+            <div class="slide-header">
+                <h2>14. 打開商店並搜尋「健保」</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p><strong>【請大家跟著大螢幕上的手勢，一起操作手機】：</strong></p>
+                <ul class="bullet-list">
+                    <li><i class="fa-solid fa-magnifying-glass"></i> 點開商店畫面上的「搜尋」或最上方的「放大鏡」空白欄。</li>
+                    <li><i class="fa-solid fa-keyboard"></i> 手機會跳出輸入鍵盤，請用注音打上<strong>「健保」</strong>兩個字。</li>
+                    <li><i class="fa-solid fa-circle-arrow-right"></i> 打完字後，點一下鍵盤右下角的「搜尋」或「放大鏡」確定鍵。</li>
+                </ul>
+                <div class="danger-box" style="background-color: #e6f7ff; border-left-color: #1890ff;">
+                    <p style="margin-bottom: 0;"><strong>小叮嚀：</strong>打錯字沒關係，按鍵盤上的刪除退格鍵重新打就可以囉！</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 15. 認明正版安裝 (實作) -->
+        <div class="slide practice-style future" id="p15">
+            <div class="slide-header">
+                <h2>15. 認明正確 App 並安裝</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p><strong>【我們在搜尋清單裡挑出正確的對象】：</strong></p>
+                <div class="two-column" style="grid-template-columns: 1.2fr 0.8fr;">
+                    <div>
+                        <p>請找到這個寫著<strong>「全民健保行動快易通」</strong>、有一幅<strong>白底紅十字</strong>圖樣的選項。</p>
+                        <div style="background-color: #ddf3f5; padding: 25px; border-radius: 15px;">
+                            <p style="font-size: 26px; margin-bottom: 10px;">• 蘋果手機（iPhone）：點點右側的<strong>「取得」</strong>。</p>
+                            <p style="font-size: 26px; margin-bottom: 0;">• 安卓手機（Android）：點點右邊綠色的<strong>「安裝」</strong>。</p>
+                        </div>
+                    </div>
+                    <div class="visual-panel" style="flex-direction: column;">
+                        <div class="nhi-logo-visual" aria-label="全民健康保險 App 圖示示意">
+                            <svg viewBox="0 0 260 260" role="img" aria-label="全民健康保險 National Health Insurance 標誌示意">
+                                <defs>
+                                    <path id="topArc" d="M 50 130 A 80 80 0 0 1 210 130" />
+                                    <path id="bottomArc" d="M 216 133 A 86 86 0 0 1 44 133" />
+                                    <linearGradient id="ringBlue" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#00A6CF"/>
+                                        <stop offset="55%" stop-color="#0075B6"/>
+                                        <stop offset="100%" stop-color="#005CA8"/>
+                                    </linearGradient>
+                                    <linearGradient id="greenMark" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#10C98B"/>
+                                        <stop offset="100%" stop-color="#00A84F"/>
+                                    </linearGradient>
+                                </defs>
+                                <rect x="8" y="8" width="244" height="244" rx="42" fill="#f8fafc"/>
+                                <circle cx="130" cy="130" r="103" fill="url(#ringBlue)"/>
+                                <path d="M 31 128 A 99 99 0 0 1 229 128 L 213 128 A 83 83 0 0 0 47 128 Z" fill="#02A8D6" opacity="0.95"/>
+                                <circle cx="130" cy="130" r="73" fill="#ffffff"/>
+                                <text font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="22" font-weight="800" fill="#ffffff" letter-spacing="3">
+                                    <textPath href="#topArc" startOffset="50%" text-anchor="middle">全民健康保險</textPath>
+                                </text>
+                                <text font-family="Arial, sans-serif" font-size="17" font-weight="800" fill="#ffffff" letter-spacing="3">
+                                    <textPath href="#bottomArc" startOffset="50%" text-anchor="middle">NATIONAL HEALTH INSURANCE</textPath>
+                                </text>
+                                <g fill="url(#greenMark)">
+                                    <circle cx="154" cy="94" r="18"/>
+                                    <path d="M 137 121 Q 137 103 154 103 Q 172 103 172 121 L 172 178 L 137 178 Z"/>
+                                    <path d="M 88 111 Q 88 92 106 92 Q 124 92 124 111 L 124 178 L 88 178 Z"/>
+                                    <path d="M 88 126 L 172 126 L 172 151 Q 130 144 88 151 Z"/>
+                                    <rect x="119" y="130" width="24" height="48"/>
+                                </g>
+                            </svg>
+                        </div>
+                        <div class="app-icon-caption">認明藍綠圓形標誌<br>全民健康保險</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 16. 下載卡關 (實作) -->
+        <div class="slide practice-style future" id="p16">
+            <div class="slide-header">
+                <h2>16. 下載時常見卡關處理</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p><strong>【如果遇到以下狀況，請不要驚慌，請舉手呼叫現場助教】：</strong></p>
+                <div class="tiled-container">
+                    <div class="tile-box">
+                        <i class="fa-solid fa-key" style="color: #ecc94b;"></i>
+                        <h3>要我輸入密碼？</h3>
+                        <p>蘋果手機下載時常會要求輸入您個人的 Apple ID 密碼，或連按兩下側邊電源鍵認證，這是安全的保護程序。</p>
+                    </div>
+                    <div class="tile-box">
+                        <i class="fa-solid fa-box-open" style="color: #e53e3e;"></i>
+                        <h3>顯示容量不足？</h3>
+                        <p>代表手機裡塞滿太多 LINE 傳來的好笑影片了！別擔心，助教可以幫忙幫您清理一下不重要的快取檔案。</p>
+                    </div>
+                    <div class="tile-box">
+                        <i class="fa-solid fa-wifi" style="color: #3182ce;"></i>
+                        <h3>一直顯示下載中...</h3>
+                        <p>有時候網路比較慢，請檢查我們手機上方有沒有連上教室的免費 Wi-Fi 網路。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 17. 實作一成功 (實作) -->
+        <div class="slide practice-style future" id="p17">
+            <div class="slide-header">
+                <h2>17. 實作一成功標準</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body" style="display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%;">
+                <div style="background-color: #dcfce7; border: 4px solid #22c55e; padding: 40px; border-radius: 30px; max-width: 900px;">
+                    <i class="fa-solid fa-circle-check" style="font-size: 80px; color: #22c55e; margin-bottom: 20px;"></i>
+                    <h2 style="color: #15803d; font-size: 44px; margin-bottom: 20px;">第一階段：大功告成！</h2>
+                    <p style="font-size: 28px; color: #166534; line-height: 1.6;">
+                        <strong>成功標準：</strong>您的手機桌面上，已經順利出現了「健保快易通」的圖示，並且用手指點開後，能看到健保署的歡迎畫面。
+                    </p>
+                </div>
+                <p style="font-size: 26px; color: #64748b; margin-top: 30px;">（現在我們讓眼睛休息一下，喝口水，等一下我們進入第二節課！）</p>
+            </div>
+        </div>
+
+        <!-- 18. 實作二開始 -->
+        <div class="slide future" id="p18">
+            <div class="slide-header">
+                <h2>18. 實作二開始：註冊帳號與身分驗證</h2>
+                <span class="page-badge">第 18 / 31 頁</span>
+            </div>
+            <div class="slide-body" style="display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%;">
+                <i class="fa-solid fa-id-card-clip" style="font-size: 100px; color: var(--primary-color); margin-bottom: 30px;"></i>
+                <h1 style="font-size: 50px; color: var(--primary-color);">最容易卡關的關卡，我們一步步穩著走</h1>
+                <p style="font-size: 30px; max-width: 900px; margin-top: 20px; color: #4a5568; line-height: 1.6;">
+                    因為這攸關您個人就醫個資隱私，所以健保系統需要嚴格驗證。這個環節最容易出錯，我們不跟別人比快，聽完一動、才做一動。
+                </p>
+            </div>
+        </div>
+
+        <!-- 19. 註冊比較 -->
+        <div class="slide future" id="p19">
+            <div class="slide-header">
+                <h2>19. 註冊四種方式比較</h2>
+                <span class="page-badge">第 19 / 31 頁</span>
+            </div>
+            <div class="slide-body">
+                <p style="margin-bottom: 12px; font-size: 26px;">政府提供了 <strong>四條路徑</strong> 來確認是您本人在辦理，請對照自己的情況選擇最方便的一種：</p>
+
+                <!-- 2×2 卡片格，使用 fr 讓高度平均分配 -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; margin-bottom: 12px; flex: 1;">
+
+                    <!-- A -->
+                    <div style="background: linear-gradient(135deg, #f0fdf4, #dcfce7); border: 3px solid #22c55e; border-radius: 14px; padding: 14px 18px; display: flex; gap: 14px; align-items: flex-start;">
+                        <div style="font-size: 34px; line-height: 1; flex-shrink: 0; margin-top: 2px;">📱</div>
+                        <div>
+                            <p style="font-size: 22px; font-weight: bold; color: #15803d; margin-bottom: 5px;">路徑 A｜行動電話認證 <span style="background:#15803d;color:white;font-size:16px;padding:2px 8px;border-radius:20px;margin-left:4px;">最推薦</span></p>
+                            <p style="font-size: 19px; margin-bottom: 3px; color: #374151;">🗂 <strong>需要：</strong>健保卡、本人名下手機門號</p>
+                            <p style="font-size: 19px; margin-bottom: 3px; color: #374151;">⚡ <strong>流程：</strong>App 自動比對門號與健保資料，通過後設定密碼完成，全程約 3 分鐘。</p>
+                            <p style="font-size: 19px; margin-bottom: 0; color: #374151;">👤 <strong>適合：</strong>門號是本人名下的絕大多數長輩。</p>
+                        </div>
+                    </div>
+
+                    <!-- B -->
+                    <div style="background: linear-gradient(135deg, #fffbeb, #fef3c7); border: 3px solid #f59e0b; border-radius: 14px; padding: 14px 18px; display: flex; gap: 14px; align-items: flex-start;">
+                        <div style="font-size: 34px; line-height: 1; flex-shrink: 0; margin-top: 2px;">📮</div>
+                        <div>
+                            <p style="font-size: 22px; font-weight: bold; color: #b45309; margin-bottom: 5px;">路徑 B｜健保卡 + 郵寄認證</p>
+                            <p style="font-size: 19px; margin-bottom: 3px; color: #374151;">🗂 <strong>需要：</strong>健保卡正本、戶籍地址</p>
+                            <p style="font-size: 19px; margin-bottom: 3px; color: #374151;">⚡ <strong>流程：</strong>在 App 申請後，健保署將「啟用碼」信件寄到戶籍地址（約 7～14 工作天），收信後回 App 輸入完成。</p>
+                            <p style="font-size: 19px; margin-bottom: 0; color: #374151;">👤 <strong>適合：</strong>門號是家人名下、且無電腦或讀卡機的長輩。</p>
+                        </div>
+                    </div>
+
+                    <!-- C -->
+                    <div style="background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 3px solid #3b82f6; border-radius: 14px; padding: 14px 18px; display: flex; gap: 14px; align-items: flex-start;">
+                        <div style="font-size: 34px; line-height: 1; flex-shrink: 0; margin-top: 2px;">💻</div>
+                        <div>
+                            <p style="font-size: 22px; font-weight: bold; color: #1d4ed8; margin-bottom: 5px;">路徑 C｜電腦 + 健保卡讀卡機</p>
+                            <p style="font-size: 19px; margin-bottom: 3px; color: #374151;">🗂 <strong>需要：</strong>電腦、健保卡讀卡機、健保卡正本</p>
+                            <p style="font-size: 19px; margin-bottom: 3px; color: #374151;">⚡ <strong>流程：</strong>電腦連上「健保卡網路服務」網站，插卡申請後產生 QR Code，用手機 App 掃描即完成綁定。</p>
+                            <p style="font-size: 19px; margin-bottom: 0; color: #374151;">👤 <strong>適合：</strong>門號非本人，但家中有電腦與健保卡讀卡機的長輩。</p>
+                        </div>
+                    </div>
+
+                    <!-- D -->
+                    <div style="background: linear-gradient(135deg, #f5f3ff, #ede9fe); border: 3px solid #8b5cf6; border-radius: 14px; padding: 14px 18px; display: flex; gap: 14px; align-items: flex-start;">
+                        <div style="font-size: 34px; line-height: 1; flex-shrink: 0; margin-top: 2px;">🪪</div>
+                        <div>
+                            <p style="font-size: 22px; font-weight: bold; color: #6d28d9; margin-bottom: 5px;">路徑 D｜電腦 + 自然人憑證</p>
+                            <p style="font-size: 19px; margin-bottom: 3px; color: #374151;">🗂 <strong>需要：</strong>電腦、自然人憑證讀卡機、自然人憑證卡</p>
+                            <p style="font-size: 19px; margin-bottom: 3px; color: #374151;">⚡ <strong>流程：</strong>電腦連上「個人健保資料網路服務」，以憑證卡插卡登入，產生 QR Code，用手機 App 掃描完成。</p>
+                            <p style="font-size: 19px; margin-bottom: 0; color: #374151;">👤 <strong>適合：</strong>平常已用自然人憑證報稅或辦理公務的長輩。</p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div style="background-color: #fef9c3; border-left: 6px solid #eab308; padding: 10px 18px; border-radius: 10px; flex-shrink: 0;">
+                    <p style="font-size: 21px; margin: 0;">💡 <strong>今天課堂上主要練習路徑 A。</strong>若您屬於 B、C、D 的情況，請課後舉手告知老師，我們將個別協助！</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 20. 選擇路徑 (實作) -->
+        <div class="slide practice-style future" id="p20">
+            <div class="slide-header">
+                <h2>20. 選擇自己的註冊路徑</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p><strong>【動作：請誠實回答以下問題，我們進行分流操作】：</strong></p>
+                <p style="font-size: 32px; font-weight: bold; color: var(--primary-color); text-align: center; margin: 20px 0;">
+                    「您現在用這支手機的號碼，當初是用本人的名字去電信公司辦的嗎？」
+                </p>
+                <div class="two-column">
+                    <div class="tile-box" style="background-color: #f0fdf4; border-color: #bbf7d0;">
+                        <i class="fa-solid fa-circle-user" style="color: #22c55e;"></i>
+                        <h3>是的，是我的名字</h3>
+                        <p style="font-size: 26px;">請跟著大螢幕點選<strong>【行動電話認證】</strong>，我們走常規路徑。</p>
+                    </div>
+                    <div class="tile-box" style="background-color: #fff7ed; border-color: #ffedd5;">
+                        <i class="fa-solid fa-user-gear" style="color: #ea580c;"></i>
+                        <h3>不是，是家人的名字</h3>
+                        <p style="font-size: 26px;"><strong>請立即舉手！</strong> 助教將協助您用紙本或備案方式登記領取註冊碼。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 21. 開始認證 (實作) -->
+        <div class="slide practice-style future" id="p21">
+            <div class="slide-header">
+                <h2>21. 路徑 A：開始行動電話認證</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p><strong>【動作：請點開剛剛下載好的「健保快易通」軟體】：</strong></p>
+                <ul class="bullet-list">
+                    <li><i class="fa-solid fa-fingerprint"></i> 點選首頁右上角的<strong>「登入」</strong>按鈕。</li>
+                    <li><i class="fa-solid fa-square-phone"></i> 畫面上彈出選擇，請點選：<strong>「行動電話認證」</strong>。</li>
+                    <li><i class="fa-solid fa-scroll"></i> 出現個資宣告宣告。請將手指貼在螢幕上，<strong>一直往下滑到最底端</strong>，直到看見藍色的<strong>「我同意」</strong>按鈕並點選它。</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 22. 輸入身分 (實作) -->
+        <div class="slide practice-style future" id="p22">
+            <div class="slide-header">
+                <h2>22. 輸入身分資料</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p><strong>【動作：請拿出您的「身分證」與「健保卡」，依序填入欄位】：</strong></p>
+                <div class="two-column" style="grid-template-columns: 1.1fr 0.9fr;">
+                    <div>
+                        <ul class="bullet-list">
+                            <li><i class="fa-solid fa-id-card"></i> <strong>身分證號：</strong>英文字母大寫，再加上後面的數字.</li>
+                            <li><i class="fa-solid fa-calendar-days"></i> <strong>出生年月日：</strong>輸入民國年。例如民國 45 年 5 月 10 日，打 <code>0450510</code>。</li>
+                            <li><i class="fa-solid fa-credit-card"></i> <strong>健保卡卡號：</strong>健保卡<strong>正面右下角的一行 12 位數字</strong>。</li>
+                        </ul>
+                    </div>
+                    <div class="visual-panel" style="flex-direction: column;">
+                        <div class="nhi-card-visual" aria-label="健保卡正面右下角 12 位卡號示意圖">
+                            <div class="nhi-card-title">全民健康保險卡</div>
+                            <div class="nhi-card-row" style="width: 210px;"></div>
+                            <div class="nhi-card-row" style="width: 150px;"></div>
+                            <div class="nhi-card-row" style="width: 190px;"></div>
+                            <div class="nhi-card-photo"><i class="fa-solid fa-user"></i></div>
+                            <div class="nhi-card-arrow"><i class="fa-solid fa-arrow-turn-down"></i></div>
+                            <div class="nhi-card-number">0000 0000 0000</div>
+                        </div>
+                        <p style="font-size: 20px; color: #e53e3e; margin-top: 15px; margin-bottom: 0;">※看正面右下角 12 位數，不要填背面的條碼號。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 23. 簡訊驗證 (實作) -->
+        <div class="slide practice-style future" id="p23">
+            <div class="slide-header">
+                <h2>23. 手機簡訊驗證</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p><strong>【動作：這是需要手腦配合的一步，慢慢來】：</strong></p>
+                <div class="two-column" style="grid-template-columns: 1fr 0.8fr;">
+                    <ul class="bullet-list">
+                        <li><i class="fa-solid fa-1"></i> 輸入您的手機號碼，按選「<strong>發送驗證碼</strong>」。</li>
+                        <li><i class="fa-solid fa-2"></i> <strong>等簡訊：</strong>不要急。此時手機會收到一封普通簡訊，裡面會有一組 <strong>6 位數字</strong>。</li>
+                        <li><i class="fa-solid fa-3"></i> <strong>輸入：</strong>回到健保軟體中，把這 6 位數字填到「簡訊驗證碼」空白框，然後按下確認。</li>
+                    </ul>
+                    <div class="visual-panel">
+                        <div class="phone-visual">
+                            <div class="phone-screen">
+                                <div class="phone-status"></div>
+                                <div class="phone-app-title">簡訊</div>
+                                <div class="sms-bubble">健保快易通驗證碼：<br><strong style="font-size: 30px;">123456</strong><br>3 分鐘內有效</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 24. 設定密碼 (實作) -->
+        <div class="slide practice-style future" id="p24">
+            <div class="slide-header">
+                <h2>24. 設定密碼與快速登入</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p><strong>【動作：設定一組未來登入用的安全密碼】：</strong></p>
+                <p>規定：需要包含<strong>英文大寫、小寫字母與數字</strong>，一共要 8 個字以上（例如：<code>Wang1234</code>）。</p>
+                <div class="danger-box" style="background-color: #e0f2fe; border-left-color: #0284c7;">
+                    <p style="font-size: 28px; margin-bottom: 10px; color: #0369a1;">💡 <strong>長輩最重要撇步：</strong></p>
+                    <p style="font-size: 26px; margin-bottom: 0; color: #0369a1;">如果 App 問您要不要開啟「指紋」或「臉部辨識」，一定要點<strong>「開啟」</strong>。下次您只要手指摸一下就能登入，不用再背這長串密碼！</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 25. 註冊卡關 (實作) -->
+        <div class="slide practice-style future" id="p25">
+            <div class="slide-header">
+                <h2>25. 註冊卡關怎麼辦</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p><strong>【如果在剛剛的畫面卡住了，這是一些常見的妙招】：</strong></p>
+                <div class="tiled-container">
+                    <div class="tile-box">
+                        <i class="fa-solid fa-comment-slash" style="color: #e53e3e;"></i>
+                        <h3>收不到簡訊？</h3>
+                        <p>看看訊號好不好，或檢查平時是不是有開啟「拒收垃圾廣告簡訊」的功能。</p>
+                    </div>
+                    <div class="tile-box">
+                        <i class="fa-solid fa-circle-xmark" style="color: #e53e3e;"></i>
+                        <h3>顯示輸入錯誤？</h3>
+                        <p>通常是身分證字號英文打成小寫、或是生日漏填了 0。例如：民國 48 年要打成 048 喔。</p>
+                    </div>
+                    <div class="tile-box">
+                        <i class="fa-solid fa-hands-helping" style="color: #3182ce;"></i>
+                        <h3>完全動彈不得？</h3>
+                        <p>沒關係，現在立刻高高舉起手，助教跟老師會第一時間來到您身邊幫忙。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 26. 進入健康存摺 (實作) -->
+        <div class="slide practice-style future" id="p26">
+            <div class="slide-header">
+                <h2>26. 實作三開始：進入健康存摺</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p><strong>【動作：我們現在要登入我們的健康寶庫了】：</strong></p>
+                <div class="two-column" style="grid-template-columns: 1.1fr 0.9fr;">
+                    <div>
+                        <p>1. 打開健保 App，輸入您剛剛設定好的身分證與密碼（或摸一下手指指紋）。</p>
+                        <p>2. 點按螢幕最中間、大大的、圓圓的<strong>「健康存摺」</strong>。</p>
+                        <div style="background-color: #dcfce7; padding: 20px; border-radius: 15px; margin-top: 20px;">
+                            <p style="font-size: 26px; color: #166534; font-weight: bold; margin-bottom: 0;">
+                                成功指標：畫面頂端出現您的名字「👋 您好，王小明先生/女士」，代表您大功告成了！
+                            </p>
+                        </div>
+                    </div>
+                    <div class="visual-panel">
+                        <div class="phone-visual">
+                            <div class="phone-screen">
+                                <div class="phone-status"></div>
+                                <div class="phone-app-title">全民健保行動快易通</div>
+                                <div class="phone-button"><i class="fa-solid fa-notes-medical"></i><br>健康存摺</div>
+                                <div class="phone-list-line" style="width: 88%;"></div>
+                                <div class="phone-list-line" style="width: 70%;"></div>
+                                <div class="phone-list-line" style="width: 78%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 27. 六大分頁總覽 -->
+        <div class="slide future" id="p27">
+            <div class="slide-header">
+                <h2>27. 健康存摺六大分頁總覽</h2>
+                <span class="page-badge">第 27 / 31 頁</span>
+            </div>
+            <div class="slide-body">
+                <p>在健康存摺裡，系統幫您把一生的醫療紀錄整齊收納在以下六個抽屜中：</p>
+                <div class="tiled-container" style="flex-wrap: wrap;">
+                    <div class="tile-box"><h3>就醫資料</h3><p>看過去看了幾次醫生</p></div>
+                    <div class="tile-box"><h3>用藥資料</h3><p>查吃過什麼藥、多少天</p></div>
+                    <div class="tile-box"><h3>預防接種</h3><p>看疫苗施打時間</p></div>
+                    <div class="tile-box"><h3>檢驗檢查結果</h3><p>查最近的抽血報告</p></div>
+                    <div class="tile-box"><h3>過敏藥物紀錄</h3><p>看病防過敏必看</p></div>
+                    <div class="tile-box"><h3>重大傷病證明</h3><p>重大病症效期查詢</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 28. 查就醫用藥 (實作) -->
+        <div class="slide practice-style future" id="p28">
+            <div class="slide-header">
+                <h2>28. 查就醫資料與用藥資料</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p><strong>【動作：我們動手來查查自己的看病日記】：</strong></p>
+                <div class="two-column">
+                    <div class="tile-box">
+                        <i class="fa-solid fa-hospital" style="color: #3182ce;"></i>
+                        <h3>1. 看去哪看過病</h3>
+                        <p style="font-size: 26px; text-align: left;">點選「<strong>就醫資料</strong>」，看看上個月您去過哪家診所、哪家醫院。上面會列出每一筆看病的日期喔！</p>
+                    </div>
+                    <div class="tile-box">
+                        <i class="fa-solid fa-prescription-bottle-medical" style="color: #e53e3e;"></i>
+                        <h3>2. 看吃過什麼藥</h3>
+                        <p style="font-size: 26px; text-align: left;">點選「<strong>用藥資料</strong>」，點開最近一次拿藥的紀錄。上面會詳細列出每一顆藥的中英文名稱、吃法、藥效。拿包包裡的藥袋對對看吧！</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 29. 查疫苗檢查 (實作) -->
+        <div class="slide practice-style future" id="p29">
+            <div class="slide-header">
+                <h2>29. 查預防接種與檢驗檢查</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p><strong>【動作：我們來看看流感跟抽血的數字】：</strong></p>
+                <ul class="bullet-list">
+                    <li><i class="fa-solid fa-syringe"></i> <strong>疫苗：</strong>點選「預防接種」，可以看到以前接種過的所有流感、新冠疫苗紀錄與日期。</li>
+                    <li><i class="fa-solid fa-droplet"></i> <strong>抽血：</strong>點選「檢驗檢查結果」，如果三個月內有在醫院抽血，在這邊就能看到您的<strong>「血糖、膽固醇」</strong>數值。</li>
+                </ul>
+                <div class="danger-box" style="background-color: #fffbeb; border-left-color: #f59e0b;">
+                    <p style="font-size: 24px; margin-bottom: 0;">⚠️ <strong>貼心小語：</strong>數值變動是自然的，要調整吃藥一定要聽醫生醫囑，千萬不要自己擅自停藥或增減藥量喔！</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 30. 學會截圖 (實作) -->
+        <div class="slide practice-style future" id="p30">
+            <div class="slide-header">
+                <h2>30. 學會截圖與分享給家人</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p>查到了資料，要如何最方便地傳給兒女、或是出門在外看診給別的醫生看呢？答案是<strong>「螢幕截圖」</strong>！</p>
+                <div class="two-column">
+                    <div class="tile-box">
+                        <i class="fa-brands fa-apple" style="color: #000;"></i>
+                        <h3>🍎 蘋果手機 (iPhone)</h3>
+                        <p style="font-size: 26px;">同時按一下右手邊的【電源按鈕】與左手邊的【大聲（音量上）】鍵。</p>
+                        <div class="button-combo">
+                            <span class="keycap">電源</span>
+                            <span style="font-size: 30px; font-weight: 900;">+</span>
+                            <span class="keycap">音量上</span>
+                        </div>
+                    </div>
+                    <div class="tile-box">
+                        <i class="fa-brands fa-android" style="color: #34a853;"></i>
+                        <h3>🤖 安卓手機 (Android)</h3>
+                        <p style="font-size: 26px;">同時按一下【電源按鈕】與【小聲（音量下）】鍵。</p>
+                        <div class="button-combo">
+                            <span class="keycap">電源</span>
+                            <span style="font-size: 30px; font-weight: 900;">+</span>
+                            <span class="keycap">音量下</span>
+                        </div>
+                    </div>
+                </div>
+                <p style="text-align: center; font-weight: bold; margin-top: 25px;">
+                    【動手做一做】：聽到「咔嚓」一聲代表成功。照片會存在手機相簿裡，可以像傳長輩圖一樣，用 LINE 傳給關心您的家人！
+                </p>
+            </div>
+        </div>
+
+        <!-- 31. 防詐騙與收尾 (實作) -->
+        <div class="slide practice-style future" id="p31">
+            <div class="slide-header">
+                <h2>31. 防詐騙三不、求助電話與回家練習</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <p>最後一堂課最重要：學會便利，更要防備詐騙。請牢記<strong>「健保防詐三不原則」</strong>：</p>
+                <div class="danger-box">
+                    <p style="font-size: 26px; margin-bottom: 10px;">❌ <strong>不操作提款機：</strong>健保署絕對不會打電話叫您去 ATM 領退款或設定系統。</p>
+                    <p style="font-size: 26px; margin-bottom: 10px;">❌ <strong>不亂點奇怪簡訊：</strong>絕對不要點來路不明寫著「健保卡被鎖」的手機簡訊網址。</p>
+                    <p style="font-size: 26px; margin-bottom: 0;">❌ <strong>不提供驗證密碼：</strong>任何客服都不會主動跟您索取簡訊的 6 位驗證碼。</p>
+                </div>
+
+                <div class="two-column" style="margin-top: 30px;">
+                    <div>
+                        <h3>☎️ 緊急求助熱線：</h3>
+                        <p style="font-size: 26px;">• 反詐騙專線：<strong>165</strong><br>• 健保專線：<strong>0800-030-598</strong><br>• 警察局：<strong>110</strong></p>
+                    </div>
+                    <div style="background-color: var(--primary-color); color: white; padding: 25px; border-radius: 15px; text-align: center;">
+                        <h3 style="color: white; margin-top: 0;">🏠 【今天回家功課】</h3>
+                        <p style="font-size: 24px; color: white; margin-bottom: 0;">在一週內，自己在家中打開這個 App 並登入看一次。只要能做到，您就完全出師了！</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 32. 詐騙案例與判斷方法 (實作) -->
+        <div class="slide practice-style future" id="p32">
+            <div class="slide-header">
+                <h2>32. 真實詐騙案例 & 7大防詐檢查法</h2>
+                <span class="practice-badge">【實作】</span>
+            </div>
+            <div class="slide-body">
+                <h3 style="margin-bottom: 15px;">⚠️ 真實案例：假冒醫院盜領藥物</h3>
+                <div style="background-color: #fee2e2; border-left: 5px solid #ef4444; padding: 18px; border-radius: 10px; margin-bottom: 20px;">
+                    <p style="font-size: 24px; margin: 0; line-height: 1.5;"><strong>詐騙新招：</strong>假冒醫院來電說「您的雙證件被盜用」，有人正拿著您的身分證和健保卡代領身心科藥物。詐團提供假嫌犯姓名、身分證字號、生日，還編造「人突然不見」戲碼。</p>
+                </div>
+
+                <h3 style="margin-bottom: 12px;">🔍 7大快速判斷法</h3>
+                <div class="tiled-container" style="flex-wrap: wrap; gap: 12px;">
+                    <div class="tile-box" style="background-color: #f0fdf4; border: 2px solid #bbf7d0; padding: 15px;">
+                        <p style="font-size: 21px; margin: 0;"><strong>1️⃣ 查電話號碼</strong><br>詐騙常改號碼，試試撥回去或查官網確認。</p>
+                    </div>
+                    <div class="tile-box" style="background-color: #f0fdf4; border: 2px solid #bbf7d0; padding: 15px;">
+                        <p style="font-size: 21px; margin: 0;"><strong>2️⃣ 查醫院政策</strong><br>醫院不會電話通知「藥物被盜」或要求緊急處理。</p>
+                    </div>
+                    <div class="tile-box" style="background-color: #f0fdf4; border: 2px solid #bbf7d0; padding: 15px;">
+                        <p style="font-size: 21px; margin: 0;"><strong>3️⃣ 別報身分證號</strong><br>陌生來電不說身分證。詐團用假號碼測試後再冒充警察。</p>
+                    </div>
+                    <div class="tile-box" style="background-color: #f0fdf4; border: 2px solid #bbf7d0; padding: 15px;">
+                        <p style="font-size: 21px; margin: 0;"><strong>4️⃣ 檢查說詞</strong><br>詐騙常用「花蓮、東部」當背景，算您不會親自跑一趟。</p>
+                    </div>
+                    <div class="tile-box" style="background-color: #f0fdf4; border: 2px solid #bbf7d0; padding: 15px;">
+                        <p style="font-size: 21px; margin: 0;"><strong>5️⃣ 層層詐騙</strong><br>先扮醫院→警察→檢察官→法院，逐步騙取金錢或資料。</p>
+                    </div>
+                    <div class="tile-box" style="background-color: #f0fdf4; border: 2px solid #bbf7d0; padding: 15px;">
+                        <p style="font-size: 21px; margin: 0;"><strong>6️⃣ 掛電話求證</strong><br>緊急通知？先掛掉，自己查官方號碼再撥回。</p>
+                    </div>
+                    <div class="tile-box" style="background-color: #f0fdf4; border: 2px solid #bbf7d0; padding: 15px;">
+                        <p style="font-size: 21px; margin: 0;"><strong>7️⃣ 無視視訊偵訊</strong><br>警察絕不會用 Line 派對模式偵訊。這是竊聲紋和面孔新手法。</p>
+                    </div>
+                </div>
+
+                <p style="text-align: center; margin-top: 20px; font-size: 26px; color: #16a34a; font-weight: bold;">
+                    <i class="fa-solid fa-shield-halved"></i> 記住：有疑問就撥 <strong>165</strong>，不吃虧！
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 底部感應條：滑鼠碰到即呼叫控制列 -->
+    <div id="bar-trigger" title="移到這裡可呼叫控制列"></div>
+
+    <!-- 底部大控制列 -->
+    <div class="control-bar">
+        <button class="control-btn" id="prev-btn" onclick="changeSlide(-1)">
+            <i class="fa-solid fa-arrow-up"></i> <span>上一頁 (PageUp)</span>
+        </button>
+        
+        <div class="presentation-info" id="page-indicator">
+            第 1 頁 / 共 32 頁
+        </div>
+
+        <button class="control-btn menu-btn" onclick="toggleDrawer(true)">
+            <i class="fa-solid fa-list-ol"></i> <span>展開目錄</span>
+        </button>
+
+        <button class="control-btn" id="next-btn" onclick="changeSlide(1)">
+            <span>下一頁 (PageDown)</span> <i class="fa-solid fa-arrow-down"></i>
+        </button>
+    </div>
+
+    <!-- 頁碼浮動標示（控制列隱藏時顯示） -->
+    <div class="page-float" id="page-float">第 1 頁</div>
+    <!-- 操作提示 toast -->
+    <div class="hint-toast" id="hint-toast">💡 移到螢幕底部可叫出控制列，按 <strong>H</strong> 鍵可固定顯示</div>
+
+    <!-- 彈出式大目錄抽屜 -->
+    <div class="drawer-overlay" id="drawer-overlay" onclick="toggleDrawer(false)"></div>
+    <div class="drawer" id="drawer">
+        <div class="drawer-header">
+            <h3>快速跳至教學頁面</h3>
+            <button class="close-drawer-btn" onclick="toggleDrawer(false)">關閉</button>
+        </div>
+        <div class="drawer-grid" id="drawer-grid">
+            <!-- 由 JS 動態生成目錄選項 -->
+        </div>
+    </div>
+
+    <!-- 控制與翻頁邏輯 JavaScript -->
+    <script>
+        let currentSlideIndex = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+        const pageIndicator = document.getElementById('page-indicator');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+
+        // 初始化與翻頁
+        function showSlide(index) {
+            if (index < 0) index = 0;
+            if (index >= totalSlides) index = totalSlides - 1;
+
+            slides.forEach((slide, i) => {
+                slide.className = 'slide'; // 重設 class
+                if (i === index) {
+                    slide.classList.add('active');
+                    // 如果是實作頁面，加上實作外框樣式
+                    if (slide.id.includes('p12') || slide.id.includes('p14') || slide.id.includes('p15') || 
+                        slide.id.includes('p16') || slide.id.includes('p17') || slide.id.includes('p20') || 
+                        slide.id.includes('p21') || slide.id.includes('p22') || slide.id.includes('p23') || 
+                        slide.id.includes('p24') || slide.id.includes('p25') || slide.id.includes('p26') || 
+                        slide.id.includes('p28') || slide.id.includes('p29') || slide.id.includes('p30') || 
+                        slide.id.includes('p31')) {
+                        slide.classList.add('practice-style');
+                    }
+                } else if (i < index) {
+                    slide.classList.add('past');
+                } else {
+                    slide.classList.add('future');
+                }
+            });
+
+            currentSlideIndex = index;
+            updateControls();
+        }
+
+        function changeSlide(direction) {
+            showSlide(currentSlideIndex + direction);
+        }
+
+        function updateControls() {
+            // 更新頁碼指示
+            pageIndicator.innerText = `第 ${currentSlideIndex + 1} 頁 / 共 ${totalSlides} 頁`;
+
+            // 更新按鈕是否能點
+            prevBtn.disabled = (currentSlideIndex === 0);
+            nextBtn.disabled = (currentSlideIndex === totalSlides - 1);
+
+            // 更新目錄高亮
+            document.querySelectorAll('.drawer-item').forEach((item, i) => {
+                if (i === currentSlideIndex) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+        }
+
+        // 監聽鍵盤翻頁 (PageDown / PageUp 等)
+        window.addEventListener('keydown', (e) => {
+            // PageDown (34), Space (32), ArrowDown (40), ArrowRight (39) 往下一頁
+            if (e.keyCode === 34 || e.keyCode === 32 || e.keyCode === 40 || e.keyCode === 39) {
+                e.preventDefault();
+                changeSlide(1);
+            }
+            // PageUp (33), ArrowUp (38), ArrowLeft (37) 往上一頁
+            if (e.keyCode === 33 || e.keyCode === 38 || e.keyCode === 37) {
+                e.preventDefault();
+                changeSlide(-1);
+            }
+        });
+
+        // 手勢拖曳/滑動翻頁 (適合長輩手持平板與手機)
+        let touchStartY = 0;
+        let touchEndY = 0;
+
+        window.addEventListener('touchstart', (e) => {
+            touchStartY = e.changedTouches[0].screenY;
+        }, false);
+
+        window.addEventListener('touchend', (e) => {
+            touchEndY = e.changedTouches[0].screenY;
+            handleSwipe();
+        }, false);
+
+        function handleSwipe() {
+            const threshold = 50; // 判定滑動的最小距離
+            if (touchStartY - touchEndY > threshold) {
+                // 向上滑動，看下一頁
+                changeSlide(1);
+            }
+            if (touchEndY - touchStartY > threshold) {
+                // 向下滑動，看上一頁
+                changeSlide(-1);
+            }
+        }
+
+        // 大目錄抽屜開關 (管理 .open class 以控制透明度與物理事件點擊)
+        const drawer = document.getElementById('drawer');
+        const overlay = document.getElementById('drawer-overlay');
+
+        function toggleDrawer(open) {
+            if (open) {
+                drawer.classList.add('open');
+                overlay.classList.add('open');
+            } else {
+                drawer.classList.remove('open');
+                overlay.classList.remove('open');
+            }
+        }
+
+        // 動態生成目錄清單
+        const drawerGrid = document.getElementById('drawer-grid');
+        const slideHeaders = [
+            "01. 歡迎講義", "02. 完課目標", "03. 課程地圖", "04. 準備清單", "05. 門號卡關防範",
+            "06. 為什麼學這個", "07. 認明正版防詐", "08. 六大功能總覽", "09. 手機與 Web 版比較", "10. 今日主攻目標",
+            "11. 實用醫療功能", "12. 分辨手機類型 (實作)", "13. 下載七步總覽", "14. 搜尋健保 (實作)", "15. 正確安裝 (實作)",
+            "16. 卡關排除 (實作)", "17. 成功標準 (實作)", "18. 進入認證階段", "19. 四種方式比較", "20. 選擇註冊路徑 (實作)",
+            "21. 開始認證 (實作)", "22. 輸入身分資料 (實作)", "23. 簡訊驗證 (實作)", "24. 設定密碼 (實作)", "25. 註冊卡關處理 (實作)",
+            "26. 進入健康存摺 (實作)", "27. 六大分頁總覽", "28. 查就醫與用藥 (實作)", "29. 查疫苗與檢查 (實作)", "30. 學會螢幕截圖 (實作)",
+            "31. 防詐騙與課後 (實作)"
+        ];
+
+        slideHeaders.forEach((title, index) => {
+            const div = document.createElement('div');
+            div.className = 'drawer-item';
+            if (index === 0) div.classList.add('active');
+            
+            // 如果是實作項目，在目錄裡特別標註小標籤
+            let isPractice = title.includes("實作");
+            let cleanTitle = title.replace(" (實作)", "");
+            
+            div.innerHTML = `${cleanTitle} ${isPractice ? '<span class="drawer-item-practice-badge">實作</span>' : ''}`;
+            
+            div.onclick = () => {
+                showSlide(index);
+                toggleDrawer(false);
+            };
+            drawerGrid.appendChild(div);
+        });
+
+        // 頁碼浮動更新
+        const pageFloat = document.getElementById('page-float');
+        const hintToast = document.getElementById('hint-toast');
+        const controlBar = document.querySelector('.control-bar');
+
+        function updatePageFloat() {
+            pageFloat.textContent = `第 ${currentSlideIndex + 1} 頁 / 共 ${totalSlides} 頁`;
+        }
+
+        const presContainer = document.querySelector('.presentation-container');
+        const barTrigger = document.getElementById('bar-trigger');
+
+        function showBar() {
+            controlBar.classList.add('visible');
+            presContainer.classList.add('bar-visible');
+            pageFloat.style.opacity = '0';
+            barTrigger.classList.add('hidden');
+        }
+
+        function hideBar() {
+            if (barPinned) return;
+            controlBar.classList.remove('visible');
+            presContainer.classList.remove('bar-visible');
+            pageFloat.style.opacity = '1';
+            barTrigger.classList.remove('hidden');
+        }
+
+        // 感應區：滑鼠移入就呼叫控制列
+        barTrigger.addEventListener('mouseenter', showBar);
+
+        // 控制列：滑鼠離開就收起
+        controlBar.addEventListener('mouseleave', hideBar);
+
+        // H 鍵：固定顯示 / 自動隱藏
+        let barPinned = false;
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'h' || e.key === 'H') {
+                barPinned = !barPinned;
+                if (barPinned) {
+                    showBar();
+                } else {
+                    controlBar.classList.remove('visible');
+                    presContainer.classList.remove('bar-visible');
+                    pageFloat.style.opacity = '1';
+                    barTrigger.classList.remove('hidden');
+                }
+                showToast(barPinned ? '📌 控制列已固定顯示' : '🙈 控制列已自動隱藏（移到底部可呼叫）');
+            }
+        });
+
+        function showToast(msg) {
+            hintToast.innerHTML = msg;
+            hintToast.classList.add('show');
+            clearTimeout(hintToast._t);
+            hintToast._t = setTimeout(() => hintToast.classList.remove('show'), 3000);
+        }
+
+        // 頁碼更新也同步到浮動標示
+        const _origUpdateControls = updateControls;
+        function updateControls() {
+            _origUpdateControls();
+            updatePageFloat();
+        }
+
+        // 第一次載入初始化
+        showSlide(0);
+        updatePageFloat();
+
+        // 開場提示：3 秒後顯示操作說明
+        setTimeout(() => showToast('💡 移到螢幕底部可叫出控制列，按 <strong>H</strong> 鍵可固定顯示'), 1500);
+    </script>
+</body>
+</html>
